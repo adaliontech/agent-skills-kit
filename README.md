@@ -36,6 +36,10 @@ Run the test suite:
 python3 -m unittest discover -s tests -v
 ```
 
+## Maintainer
+
+Maintained by [Adalion (Simba Pool)](https://simbapool.com) as part of our open multi-agent engineering and Cardano research tooling.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

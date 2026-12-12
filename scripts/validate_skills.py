@@ -7,6 +7,7 @@ import argparse
 import re
 import sys
 from pathlib import Path
+from textwrap import dedent
 
 FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n", re.DOTALL)
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -19,14 +20,24 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
     if not match:
         raise ValueError("Missing YAML frontmatter block (--- ... ---)")
     meta: dict[str, str] = {}
-    for raw_line in match.group(1).splitlines():
+    first_line: dict[str, int] = {}
+    for lineno, raw_line in enumerate(dedent(match.group(1)).splitlines(), start=2):
         line = raw_line.strip()
-        if not line or line.startswith("#"):
+        # Only the root mapping describes the skill. Ignore nested metadata.
+        if not line or line.startswith("#") or raw_line[0].isspace():
             continue
         if ":" not in line:
-            raise ValueError(f"Malformed frontmatter line: {raw_line!r}")
+            raise ValueError(f"Malformed frontmatter on line {lineno}")
         key, val = line.split(":", 1)
-        meta[key.strip()] = val.strip().strip("\"'")
+        key = key.strip()
+        if len(key) >= 2 and key[0] in "\"'" and key[0] == key[-1]:
+            key = key[1:-1]
+        if not key:
+            raise ValueError(f"Empty frontmatter key on line {lineno}")
+        if key in first_line:
+            raise ValueError(f"duplicate key {key!r} on line {lineno} (first on line {first_line[key]})")
+        first_line[key] = lineno
+        meta[key] = val.strip().strip("\"'")
     body = text[match.end():]
     return meta, body
 
